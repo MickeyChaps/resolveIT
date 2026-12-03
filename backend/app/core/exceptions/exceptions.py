@@ -83,3 +83,27 @@ class EntityDoesNotExistError(ResolveITError):
 
 class DataError(ResolveITError):
     """Exception for data-related errors, such as invalid input or missing fields"""
+
+class TicketNotFoundError(Exception):
+  """Raised when a ticket does not exist."""
+
+class UnAuthorizedError(Exception):
+  """Raised when a user is not authorized to perform an action."""
+
+class InvalidOperationError(Exception):
+  """Raised when an operation is invalid for the current state or context."""
+
+class UserAlreadyExistsError(Exception):
+  """Raised when a user with the given email already exists."""
+
+class UserNotFoundError(Exception):
+  """Raised when a user record does not exist."""
+
+
+class InvalidCredentialsError(Exception):
+  """Raised when email or password is invalid."""
+
+
+class InactiveUserError(Exception):
+  """Raised when an inactive or disabled account attempts action."""
+

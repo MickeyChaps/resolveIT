@@ -23,11 +23,14 @@ Environment = Literal["dev", "prod"]
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
-    jwt_secret_key: SecretStr = Field(...)
-    jwt_algorithm: str = Field(default="HS256")
-    access_token_expire_minutes: int = Field(default=30)
+    JWT_SECRET_KEY: SecretStr = Field(...)
+    JWT_ALGORITHM: str = Field(default="HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)
 
-    frontend_url: str | None = Field(default=None)
+    RESEND_API_KEY: str
+    EMAIL_FROM: str
+
+    FRONTEND_URL: str | None = Field(default=None)
     environment: Environment = Field(default="dev")
 
     @computed_field

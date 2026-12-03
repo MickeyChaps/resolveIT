@@ -1,14 +1,45 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import secrets
+import string
+
 from jose import JWTError, jwt
 from jwt.exceptions import PyJWTError
 from pydantic import BaseModel
+
+from passlib.context import CryptContext
 
 from app.core.logging import logger
 from app.core.settings import app_settings
 from app.core.exceptions.exceptions import InvalidTokenError, ExternalServiceError
 
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def generate_random_password(password_length: int = 8) -> str:
+    characters = string.ascii_letters + string.digits
+
+    password: str = ""
+    while True:
+        password = password.join(secrets.choice(characters) for _ in range(password_length))
+        if (
+            any(c.islower() for c in password)
+            and any(c.isupper() for c in password)
+            and sum(c.isdigit() for c in password) >= 3
+        ):
+            break
+
+    return password
+
+
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password)
+
+
+def verify_password(plain_password: str, hashed_password: str):
+    return pwd_context.verify(plain_password, hashed_password)
 
 class AccessTokenData(BaseModel):
   email: str
