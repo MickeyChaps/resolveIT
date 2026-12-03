@@ -1,0 +1,29 @@
+
+usecase-beta
+    direction LR
+
+    actor "User" as User
+    actor "Junior Administrator" as JuniorAdmin
+    actor "Senior Administrator" as SeniorAdmin
+
+    rectangle "ResolveIT - IT Support System" {
+        usecase "Create Tickets" as UC1
+        usecase "Track Ticket" as UC2
+        usecase "View All Lodged Tickets" as UC3
+        usecase "Pick Tickets to Resolve" as UC4
+        usecase "Assign Tickets" as UC5
+        usecase "View Reports" as UC6
+        usecase "Export Reports" as UC7
+    }
+
+    User --> UC1
+    User --> UC2
+
+    JuniorAdmin --> UC3
+    JuniorAdmin --> UC4
+    JuniorAdmin --> UC6
+    JuniorAdmin --> UC7
+
+    SeniorAdmin --> UC5
+
+    SeniorAdmin --|> JuniorAdmin

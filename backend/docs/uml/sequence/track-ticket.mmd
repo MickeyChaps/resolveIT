@@ -1,0 +1,29 @@
+
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI
+    participant Backend
+    participant DB
+
+    User->>UI: Track Ticket
+    
+    UI->>Backend: GET /api/v1/tickets/{ticket_id}
+    Backend->>Backend: Validate ticket ID
+
+    alt Invalid ticket ID
+        Backend-->>UI: 400 Bad Request
+        UI-->>User: Display invalid ticket reference
+    else Valid ticket ID
+        Backend->>DB: SELECT ticket WHERE id = ticket_id
+        DB-->>Backend: Ticket record
+
+        alt Ticket not found
+            Backend-->>UI: 404 Ticket Not Found
+            UI-->>User: Display ticket not found
+        else Ticket found
+            Backend-->>UI: 200 OK (ticket details and status)
+            UI-->>User: Display ticket information
+            UI-->>User: Display current ticket status
+        end
+    end

@@ -1,0 +1,16 @@
+venv/
+**/__pycache__
+.env
+.idea/
+*.ipynb
+*.csv
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+versions/
+htmlcov
+.env.hybrid
+.env.cloud-db
+.env.cloud
+.claude/

@@ -1,0 +1,35 @@
+
+sequenceDiagram
+    autonumber
+    actor Admin as Junior / Senior Administrator
+    participant UI
+    participant Backend
+    participant DB
+
+    Admin->>UI: Click Export Reports
+    UI-->>Admin: Display export options
+
+    Admin->>UI: Select date range and CSV format
+    Admin->>UI: Confirm export
+
+    UI->>Backend: GET /api/v1/reports/export?format=csv
+
+    Backend->>Backend: Validate export parameters
+
+    alt Invalid export parameters
+        Backend-->>UI: 422 Validation Error
+        UI-->>Admin: Display export error
+    else Valid export parameters
+        Backend->>DB: Retrieve report records
+        DB-->>Backend: Report data
+
+        alt No records available
+            Backend-->>UI: 204 No Content
+            UI-->>Admin: Display no data to export
+        else Records available
+            Backend->>Backend: Generate CSV file
+            Backend-->>UI: 200 OK (CSV file response)
+            UI->>UI: Trigger browser file download
+            UI-->>Admin: Download completed
+        end
+    end

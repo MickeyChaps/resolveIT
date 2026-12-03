@@ -1,0 +1,40 @@
+
+sequenceDiagram
+    autonumber
+    actor JuniorAdmin as Junior Administrator
+    participant UI
+    participant Backend
+    participant DB
+
+    JuniorAdmin->>UI: Open available tickets
+    UI->>Backend: GET /api/v1/tickets?status=OPEN&unassigned=true
+    Backend->>DB: Retrieve unassigned open tickets
+    DB-->>Backend: Available ticket records
+    Backend-->>UI: 200 OK (available tickets)
+    UI-->>JuniorAdmin: Display available tickets
+
+    JuniorAdmin->>UI: Select ticket to resolve
+    UI-->>JuniorAdmin: Display ticket details and Pick Ticket action
+
+    JuniorAdmin->>UI: Click Pick Ticket
+    UI->>Backend: POST /api/v1/tickets/{id}/pick
+
+    Backend->>DB: Begin transaction
+    Backend->>DB: Lock and retrieve ticket record
+
+    alt Ticket does not exist
+        Backend->>DB: Rollback transaction
+        Backend-->>UI: 404 Ticket Not Found
+        UI-->>JuniorAdmin: Display error message
+    else Ticket is already assigned or unavailable
+        Backend->>DB: Rollback transaction
+        Backend-->>UI: 409 Ticket Already Assigned
+        UI-->>JuniorAdmin: Display ticket unavailable
+    else Ticket is available
+        Backend->>DB: Assign ticket to current Junior Administrator
+        Backend->>DB: Update ticket status to IN_PROGRESS
+        Backend->>DB: Commit transaction
+        DB-->>Backend: Assignment successful
+        Backend-->>UI: 200 OK (updated ticket)
+        UI-->>JuniorAdmin: Display successful assignment
+    end

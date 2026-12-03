@@ -1,0 +1,33 @@
+
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI
+    participant Backend
+    participant DB
+
+    User->>UI: Create Ticket
+
+    UI->>Backend: POST /api/v1/tickets (ticket data)
+
+    Backend->>Backend: Validate request data
+
+    alt Invalid ticket data
+        Backend-->>UI: 422 Validation Error
+        UI-->>User: Display validation errors
+    else Valid ticket data
+        Backend->>DB: Check requester exists
+        DB-->>Backend: Requester details
+
+        alt Requester does not exist
+            Backend-->>UI: 404 Requester Not Found
+            UI-->>User: Display error message
+        else Requester exists
+            Backend->>DB: INSERT ticket
+            DB-->>Backend: Created ticket
+
+            Backend-->>UI: 201 Created (ticket details)
+            UI-->>User: Display success message
+        
+        end
+    end

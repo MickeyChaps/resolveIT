@@ -1,0 +1,44 @@
+
+sequenceDiagram
+    autonumber
+    actor SeniorAdmin as Senior Administrator
+    participant UI
+    participant Backend
+    participant DB
+
+    SeniorAdmin->>UI: Open ticket management page
+    UI->>Backend: GET /api/v1/tickets
+    Backend->>DB: Retrieve tickets
+    DB-->>Backend: Ticket records
+    Backend-->>UI: 200 OK (tickets)
+    UI-->>SeniorAdmin: Display tickets
+
+    SeniorAdmin->>UI: Select ticket to assign
+    UI->>Backend: GET /api/v1/agents
+    Backend->>DB: Retrieve active junior administrators
+    DB-->>Backend: Available administrators
+    Backend-->>UI: 200 OK (agent list)
+    UI-->>SeniorAdmin: Display assignment options
+
+    SeniorAdmin->>UI: Select Junior Administrator
+    SeniorAdmin->>UI: Confirm assignment
+
+    UI->>Backend: PATCH /api/v1/tickets/{id}/assignment
+    Backend->>DB: Retrieve ticket and selected administrator
+
+    alt Ticket does not exist
+        Backend-->>UI: 404 Ticket Not Found
+        UI-->>SeniorAdmin: Display error
+    else Administrator is invalid or inactive
+        Backend-->>UI: 400 Invalid Administrator
+        UI-->>SeniorAdmin: Display assignment error
+    else Ticket is closed
+        Backend-->>UI: 409 Ticket Cannot Be Assigned
+        UI-->>SeniorAdmin: Display assignment restriction
+    else Assignment is valid
+        Backend->>DB: Update assigned_agent_id
+        Backend->>DB: Update assigned_by_id
+        DB-->>Backend: Assignment successful
+        Backend-->>UI: 200 OK (updated ticket)
+        UI-->>SeniorAdmin: Display assignment success
+    end

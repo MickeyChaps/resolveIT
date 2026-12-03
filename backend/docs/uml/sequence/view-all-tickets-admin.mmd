@@ -1,0 +1,31 @@
+
+sequenceDiagram
+    autonumber
+    actor JuniorAdmin as Junior Administrator
+    participant UI
+    participant Backend
+    participant DB
+
+    JuniorAdmin->>UI: Open All Tickets page
+    UI->>Backend: GET /api/v1/tickets?page=1&page_size=10
+
+    Backend->>Backend: Validate query parameters
+    Backend->>DB: SELECT tickets with pagination
+    DB-->>Backend: Ticket records and total count
+
+    alt No tickets available
+        Backend-->>UI: 200 OK (empty ticket collection)
+        UI-->>JuniorAdmin: Display empty state
+    else Tickets available
+        Backend-->>UI: 200 OK (tickets and pagination metadata)
+        UI-->>JuniorAdmin: Display ticket management table
+    end
+
+    opt Administrator applies filters
+        JuniorAdmin->>UI: Select status or priority filter
+        UI->>Backend: GET /api/v1/tickets?status=OPEN
+        Backend->>DB: Retrieve filtered tickets
+        DB-->>Backend: Filtered ticket records
+        Backend-->>UI: 200 OK (filtered tickets)
+        UI-->>JuniorAdmin: Display filtered results
+    end
