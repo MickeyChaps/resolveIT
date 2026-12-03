@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, computed_field
+from pydantic import Field, SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env.dev"
@@ -22,6 +22,10 @@ Environment = Literal["dev", "prod"]
 
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    jwt_secret_key: SecretStr = Field(...)
+    jwt_algorithm: str = Field(default="HS256")
+    access_token_expire_minutes: int = Field(default=30)
 
     frontend_url: str | None = Field(default=None)
     environment: Environment = Field(default="dev")

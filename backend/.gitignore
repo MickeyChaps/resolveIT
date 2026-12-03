@@ -14,3 +14,4 @@ htmlcov
 .env.cloud-db
 .env.cloud
 .claude/
+.env.dev
