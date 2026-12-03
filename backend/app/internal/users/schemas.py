@@ -1,55 +1,56 @@
 from datetime import datetime
 
-from pydantic import (
-    BaseModel,
-    EmailStr,
-    ConfigDict,
-    field_serializer,
-)
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-class UserBase(BaseModel):
-    first_name: str
-    last_name: str
+
+class UserCreate(BaseModel):
+    first_name: str = Field(min_length=1, max_length=255)
+    last_name: str = Field(min_length=1, max_length=255)
     email: EmailStr
-    department: str
-
-    @field_serializer("first_name")
-    def serialize_first_name(self, first_name: str) -> str:
-        if not first_name:
-            return first_name
-        return first_name.capitalize()
-
-    @field_serializer("last_name")
-    def serialize_last_name(self, last_name: str) -> str:
-        if not last_name:
-            return last_name
-        return last_name.capitalize()
+    password: str = Field(min_length=8, max_length=128)
+    department_id: int | None = None
 
 
-class UserSignUpRequest(UserBase):
-    password: str
+class UserUpdate(BaseModel):
+    first_name: str | None = Field(default=None, min_length=1, max_length=255)
+    last_name: str | None = Field(default=None, min_length=1, max_length=255)
+    department_id: int | None = None
 
-class UserSignUpResponse(UserBase):
+
+class PasswordChange(BaseModel):
+    old_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    created_at: datetime
-    is_active: bool
-
-class UpdateUser(BaseModel):
     first_name: str
     last_name: str
+    email: EmailStr
+    department_id: int | None
+    is_active: bool
+    date_created: datetime
+    date_updated: datetime | None
 
-class ChangePassword(BaseModel):
-    old_password: str
-    new_password: str
+
+class UserSignUpRequest(UserCreate):
+    pass
+
+
+class UserSignUpResponse(UserResponse):
+    pass
+
+
+class UpdateUser(UserUpdate):
+    pass
+
+
+class ChangePassword(PasswordChange):
+    pass
+
 
 class UserLoginRequest(BaseModel):
     email: EmailStr
     password: str
-
-class UserLoginResponse(BaseModel):
-    access_token: str
-    token_type: str
-    user: UserSignUpResponse
-

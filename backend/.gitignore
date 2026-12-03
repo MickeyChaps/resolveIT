@@ -9,6 +9,9 @@ venv/
 .pytest_cache/
 .ruff_cache/
 versions/
+!alembic/versions/
+alembic/versions/*
+!alembic/versions/1f0a8c9d4e72_agent_auth_and_date_defaults.py
 htmlcov
 .env.hybrid
 .env.cloud-db

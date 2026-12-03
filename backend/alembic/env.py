@@ -9,11 +9,11 @@ from alembic import context
 # 1. Ensure project root is on sys.path when running `alembic` commands
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
-  sys.path.insert(0, str(PROJECT_ROOT))
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 # 2. Import your settings, Base, and models so tables register on Base.metadata
-import app.core.database.models  # noqa: F401 - registers model tables
-from app.core.database.session import Base, database_url
+import app.core.database.models  # noqa: E402, F401 - registers model tables
+from app.core.database.session import Base, database_url  # noqa: E402
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -22,9 +22,7 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 database_url_string = database_url.render_as_string(hide_password=False)
-config.set_main_option(
-    "sqlalchemy.url", database_url_string.replace("%", "%%")
-)
+config.set_main_option("sqlalchemy.url", database_url_string.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -79,9 +77,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

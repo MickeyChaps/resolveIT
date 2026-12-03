@@ -26,6 +26,7 @@ database_url = URL.create(
     database=db_settings.DB_NAME,
 )
 
+
 class DatabaseSessionManager:
     def __init__(self, db_url: str | URL):
         self.engine: AsyncEngine | None = create_async_engine(
@@ -35,8 +36,13 @@ class DatabaseSessionManager:
             pool_size=1,  # Single connection for Lambda
             max_overflow=0,  # No overflow connections
         )
-        self.session_maker: async_sessionmaker[AsyncSession] | None = async_sessionmaker(
-            autocommit=False, autoflush=False, bind=self.engine
+        self.session_maker: async_sessionmaker[AsyncSession] | None = (
+            async_sessionmaker(
+                autocommit=False,
+                autoflush=False,
+                expire_on_commit=False,
+                bind=self.engine,
+            )
         )
 
     async def close(self):

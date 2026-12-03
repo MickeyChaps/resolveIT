@@ -3,7 +3,6 @@ from typing import Annotated
 
 from fastapi import BackgroundTasks, Depends, Request
 from pydantic import EmailStr
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -11,59 +10,66 @@ from app.core.auth import (
     AccessTokenData,
     create_access_token,
     get_email_from_token,
+    get_token_claims,
     hash_password,
     verify_password,
 )
-from app.core.database.models import Users
+from app.core.database.models import Agents, Users
 from app.core.database.session import get_db
 from app.core.exceptions.exceptions import (
     EntityDoesNotExistError,
-    ExternalServiceError,
+    InactiveAgentError,
+    InactiveUserError,
     InvalidOperationError,
+    InvalidTokenError,
     UnAuthorizedError,
 )
 from app.core.logging.logger import get_logger
 from app.core.services.email import send_password_reset_email
-from app.internal.auth.schemas import Session
+from app.internal.shared.schemas import Role
 
 logger = get_logger(__name__)
 
 
 async def get_user_or_none(db_session: AsyncSession, email: str) -> Users | None:
-  try:
-    return await Users.get_one(db_session, email=email, is_active=True)
-  except EntityDoesNotExistError:
-    return None
-  except SQLAlchemyError as e:
-    logger.error("users_lookup_failed", error=str(e))
-    raise ExternalServiceError() from e
+    try:
+        return await Users.get_one(db_session, email=email.lower().strip())
+    except EntityDoesNotExistError:
+        return None
 
 
 async def get_user(db_session: AsyncSession, email: str) -> Users:
-  return await Users.get_one(db_session, email=email, is_active=True)
+    user = await Users.get_one(db_session, email=email.lower().strip())
+    if not user.is_active:
+        raise InactiveUserError("User account is inactive")
+    return user
 
 
 async def authenticate_user(
     db_session: AsyncSession, email: str, password: str
-) -> Session:
-  user = await get_user_or_none(db_session, email=email)
-  # Use user.hashed_password if your Users model names that column hashed_password
-  stored_hash = getattr(user, "hashed_password", None) or getattr(
-      user, "password", None
-  )
-  if not user or not stored_hash or not verify_password(password, stored_hash):
-    raise UnAuthorizedError("invalid credentials")
+) -> Users:
+    user = await get_user_or_none(db_session, email)
+    if user is None or not verify_password(password, user.password):
+        raise UnAuthorizedError("Invalid email or password")
+    if not user.is_active:
+        raise InactiveUserError("User account is inactive")
 
-  access_token = create_access_token(
-      data=AccessTokenData(email=user.email),
-      expires_delta=timedelta(hours=24),
-  )
+    return user
 
-  return Session.model_validate({
-      "access_token": access_token,
-      "token_type": "bearer",
-      "user_email": user.email,
-  })
+
+async def authenticate_agent(
+    db_session: AsyncSession, email: str, password: str
+) -> Agents:
+    try:
+        agent = await Agents.get_one(db_session, email=email.lower().strip())
+    except EntityDoesNotExistError as exc:
+        raise UnAuthorizedError("Invalid email or password") from exc
+
+    if not agent.password or not verify_password(password, agent.password):
+        raise UnAuthorizedError("Invalid email or password")
+    if not agent.is_active:
+        raise InactiveAgentError("Agent account is inactive")
+    return agent
 
 
 async def get_reset_password_link(
@@ -71,109 +77,123 @@ async def get_reset_password_link(
     db_session: AsyncSession,
     background_tasks: BackgroundTasks,
 ) -> Users | None:
-  user = await get_user_or_none(db_session, email=user_email)
-  if not user:
+    user = await get_user_or_none(db_session, str(user_email))
+    if user is None or not user.is_active:
+        return None
+
+    access_token = create_access_token(
+        data=AccessTokenData(email=user.email, actor_type="password_reset"),
+        expires_delta=timedelta(minutes=5),
+    )
+    background_tasks.add_task(
+        send_password_reset_email,
+        to_email=user.email,
+        token=access_token,
+    )
     return user
-
-  access_token = create_access_token(
-      data=AccessTokenData(email=user.email),
-      expires_delta=timedelta(minutes=5),
-  )
-
-  background_tasks.add_task(
-      func=send_password_reset_email,
-      to_email=user.email,
-      token=access_token,
-  )
-
-  return user
 
 
 async def reset_password(
     access_token: str, password: str, db_session: AsyncSession
 ) -> Users:
-  email = get_email_from_token(access_token)
-  try:
+    claims = get_token_claims(access_token)
+    if claims.get("actor_type") != "password_reset":
+        raise InvalidTokenError("Invalid password reset token")
+    email = get_email_from_token(access_token)
     user = await Users.update_one(
         db_session,
-        data={"hashed_password": hash_password(password)},
+        data={"password": hash_password(password)},
         email=email,
     )
-    await db_session.commit()
-    await db_session.refresh(user)
     return user
-  except EntityDoesNotExistError as e:
-    raise UnAuthorizedError("invalid token or user") from e
-  except SQLAlchemyError as e:
-    logger.error("password_update_failed", error=str(e))
-    raise ExternalServiceError() from e
+
+
+def _request_token(request: Request) -> str:
+    cookie_token = request.cookies.get("auth_session")
+    if cookie_token:
+        return cookie_token
+    authorization = request.headers.get("authorization", "")
+    scheme, _, credentials = authorization.partition(" ")
+    if scheme.lower() == "bearer" and credentials.strip():
+        return credentials.strip()
+    raise UnAuthorizedError("Unauthorized")
+
+
+async def get_current_principal(
+    request: Request,
+    db_session: Annotated[AsyncSession, Depends(get_db)],
+) -> Users | Agents:
+    token = _request_token(request)
+    claims = get_token_claims(token)
+    email = get_email_from_token(token)
+    actor_type = claims.get("actor_type", "user")
+
+    try:
+        if actor_type == "agent":
+            agent = await Agents.get_one(
+                db_session, email=email.lower().strip(), is_active=True
+            )
+            return agent
+        if actor_type == "user":
+            return await Users.get_one(
+                db_session, email=email.lower().strip(), is_active=True
+            )
+    except EntityDoesNotExistError as exc:
+        raise UnAuthorizedError("Unauthorized") from exc
+
+    raise UnAuthorizedError("Unauthorized")
 
 
 async def get_current_user(
-    request: Request, db_session: Annotated[AsyncSession, Depends(get_db)]
+    principal: Annotated[Users | Agents, Depends(get_current_principal)],
 ) -> Users:
-  access_token = request.cookies.get("auth_session")
-  if not access_token:
-    raise UnAuthorizedError("unauthorized")
-
-  email = get_email_from_token(access_token)
-  try:
-    return await get_user(db_session, email=email)
-  except EntityDoesNotExistError as e:
-    raise UnAuthorizedError("unauthorized") from e
+    if not isinstance(principal, Users):
+        raise UnAuthorizedError("User account required")
+    return principal
 
 
-async def only_admins(current_user: Annotated[Users, Depends(get_current_user)]):
-  if not current_user.is_admin:
-    raise InvalidOperationError("admin only")
-  return current_user
+async def get_current_agent(
+    principal: Annotated[Users | Agents, Depends(get_current_principal)],
+) -> Agents:
+    if not isinstance(principal, Agents):
+        raise UnAuthorizedError("Agent account required")
+    return principal
+
+
+async def only_admins(
+    current_agent: Annotated[Agents, Depends(get_current_agent)],
+) -> Agents:
+    if current_agent.role != Role.SENIOR_AGENT.value:
+        raise InvalidOperationError("Senior agent access required")
+    return current_agent
 
 
 async def get_current_user_with_department(
-    request: Request, db_session: Annotated[AsyncSession, Depends(get_db)]
+    current_user: Annotated[Users, Depends(get_current_user)],
+    db_session: Annotated[AsyncSession, Depends(get_db)],
 ) -> Users:
-  access_token = request.cookies.get("auth_session")
-  if not access_token:
-    logger.warning("auth session cookie missing")
-    raise UnAuthorizedError("unauthorized")
-
-  email = get_email_from_token(access_token)
-
-  try:
     user = await Users.get_one(
         db_session,
         include=[joinedload(Users.department)],
-        email=email,
+        id=current_user.id,
         is_active=True,
     )
-    if not user.department:
-      logger.error("user has no department", email=user.email)
-
-    logger.info("user authenticated", email=user.email)
     return user
-
-  except EntityDoesNotExistError as e:
-    logger.error("user not found", error=str(e))
-    raise UnAuthorizedError("unauthorized") from e
-
-  except SQLAlchemyError as e:
-    logger.error("database error", error=str(e))
-    raise ExternalServiceError() from e
 
 
 class UsersDepartmentChecker:
+    def __init__(self, department_name: str):
+        self.department_name = department_name
 
-  def __init__(self, department_name: str):
-    self.department_name = department_name
-
-  def __call__(
-      self, current_user: Annotated[Users, Depends(get_current_user)]
-  ) -> Users:
-    dept_name = (
-        current_user.department.name if current_user.department else ""
-    ).lower()
-    if not current_user.is_admin and dept_name != self.department_name.lower():
-      raise InvalidOperationError(
-          f"User must be in department '{self.department_name}'"
-      )
-    return current_user
+    async def __call__(
+        self,
+        current_user: Annotated[Users, Depends(get_current_user_with_department)],
+    ) -> Users:
+        department_name = (
+            current_user.department.name if current_user.department else ""
+        ).lower()
+        if department_name != self.department_name.lower():
+            raise InvalidOperationError(
+                f"User must be in department '{self.department_name}'"
+            )
+        return current_user

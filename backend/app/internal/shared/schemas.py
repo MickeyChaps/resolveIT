@@ -1,25 +1,33 @@
+from enum import StrEnum
 
-from enum import Enum
 
-
-class Priority(str, Enum):
+class Priority(StrEnum):
     HIGH = "HIGH"
     MEDIUM = "MEDIUM"
     LOW = "LOW"
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     OPEN = "OPEN"
+    UNASSIGNED = "UNASSIGNED"
     IN_PROGRESS = "IN_PROGRESS"
     TESTING = "TESTING"
-    COMPLETED = "COMPLETED"
+    RESOLVED = "RESOLVED"
     REOPENED = "REOPENED"
 
-class Category(str, Enum):
+
+class Category(StrEnum):
     HARDWARE = "HARDWARE"
     NETWORK = "NETWORK"
     CYBER = "CYBER"
 
-class Role(str, Enum):
+
+class Role(StrEnum):
     JUNIOR_AGENT = "JUNIOR_AGENT"
     SENIOR_AGENT = "SENIOR_AGENT"
+
+
+class ActivityRange(StrEnum):
+    THREE_MONTHS = "3m"
+    SIX_MONTHS = "6m"
+    TWELVE_MONTHS = "12m"

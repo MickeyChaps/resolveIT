@@ -1,17 +1,21 @@
 from collections.abc import Awaitable, Callable
-
 from functools import wraps
 from typing import ParamSpec, TypeVar
 
-from sqlalchemy.exc import SQLAlchemyError, NoResultFound, IntegrityError as DBIntegrityError
+from sqlalchemy.exc import (
+    IntegrityError as DBIntegrityError,
+)
+from sqlalchemy.exc import (
+    NoResultFound,
+    SQLAlchemyError,
+)
 
 from app.core.exceptions.exceptions import (
-    EntityDoesNotExistError,
     DatabaseConnectionError,
+    EntityDoesNotExistError,
     IntegrityError,
     format_db_integrity_error,
 )
-
 from app.core.logging.logger import get_logger
 
 logger = get_logger(__name__)
@@ -68,6 +72,3 @@ def handle_sqlalchemy_errors(
         return wrapper
 
     return decorator
-
-
-
