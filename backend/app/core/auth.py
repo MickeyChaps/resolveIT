@@ -8,10 +8,11 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 
 from app.core.exceptions.exceptions import ExternalServiceError, InvalidTokenError
-from app.core.logging import logger
+from app.core.logging.logger import get_logger
 from app.core.settings import app_settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+logger = get_logger(__name__)
 
 
 def generate_random_password(password_length: int = 8) -> str:
@@ -41,7 +42,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 class AccessTokenData(BaseModel):
     email: str
-    actor_type: Literal["user", "agent", "password_reset"] = "user"
+    actor_type: Literal[
+        "user", "agent", "password_reset", "agent_password_reset"
+    ] = "user"
 
 
 def create_access_token(

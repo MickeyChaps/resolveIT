@@ -31,7 +31,25 @@ class AppSettings(BaseSettings):
     EMAIL_FROM: str
 
     FRONTEND_URL: str | None = Field(default=None)
+    CORS_ORIGINS: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173"
+    )
     environment: Environment = Field(default="dev")
+
+    @computed_field
+    @property
+    def cors_origins(self) -> list[str]:
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
+        if self.FRONTEND_URL:
+            origins.append(self.FRONTEND_URL.rstrip("/"))
+        unique_origins = list(dict.fromkeys(origins))
+        if "*" in unique_origins:
+            raise ValueError("CORS_ORIGINS must not contain a wildcard origin")
+        return unique_origins
 
     @computed_field
     @property

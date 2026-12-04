@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Protocol, Self, runtime_checkable
+from typing import Any, Protocol, Self, cast, runtime_checkable
 
 from pydantic import BaseModel
 from sqlalchemy import (
@@ -11,7 +11,6 @@ from sqlalchemy import (
     Select,
     UnaryExpression,
     case,
-    cast,
     delete,
     func,
     inspect,
@@ -84,6 +83,7 @@ class Repository:
             setattr(instance, key, value)
 
         await session.flush()
+        await session.refresh(instance)
         return instance
 
     @classmethod

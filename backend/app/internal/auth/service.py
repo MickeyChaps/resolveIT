@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, Depends, Request
 from pydantic import EmailStr
@@ -34,6 +34,13 @@ logger = get_logger(__name__)
 async def get_user_or_none(db_session: AsyncSession, email: str) -> Users | None:
     try:
         return await Users.get_one(db_session, email=email.lower().strip())
+    except EntityDoesNotExistError:
+        return None
+
+
+async def get_agent_or_none(db_session: AsyncSession, email: str) -> Agents | None:
+    try:
+        return await Agents.get_one(db_session, email=email.lower().strip())
     except EntityDoesNotExistError:
         return None
 
@@ -76,36 +83,43 @@ async def get_reset_password_link(
     user_email: EmailStr,
     db_session: AsyncSession,
     background_tasks: BackgroundTasks,
-) -> Users | None:
-    user = await get_user_or_none(db_session, str(user_email))
-    if user is None or not user.is_active:
+    account_type: Literal["user", "agent"] = "user",
+) -> Users | Agents | None:
+    if account_type == "agent":
+        account = await get_agent_or_none(db_session, str(user_email))
+        reset_actor_type: Literal["password_reset", "agent_password_reset"] = (
+            "agent_password_reset"
+        )
+    else:
+        account = await get_user_or_none(db_session, str(user_email))
+        reset_actor_type = "password_reset"
+    if account is None or not account.is_active:
         return None
 
     access_token = create_access_token(
-        data=AccessTokenData(email=user.email, actor_type="password_reset"),
+        data=AccessTokenData(email=account.email, actor_type=reset_actor_type),
         expires_delta=timedelta(minutes=5),
     )
     background_tasks.add_task(
         send_password_reset_email,
-        to_email=user.email,
+        to_email=account.email,
         token=access_token,
     )
-    return user
+    return account
 
 
 async def reset_password(
     access_token: str, password: str, db_session: AsyncSession
-) -> Users:
+) -> Users | Agents:
     claims = get_token_claims(access_token)
-    if claims.get("actor_type") != "password_reset":
+    actor_type = claims.get("actor_type")
+    if actor_type not in {"password_reset", "agent_password_reset"}:
         raise InvalidTokenError("Invalid password reset token")
     email = get_email_from_token(access_token)
-    user = await Users.update_one(
-        db_session,
-        data={"password": hash_password(password)},
-        email=email,
+    model = Agents if actor_type == "agent_password_reset" else Users
+    return await model.update_one(
+        db_session, data={"password": hash_password(password)}, email=email
     )
-    return user
 
 
 def _request_token(request: Request) -> str:

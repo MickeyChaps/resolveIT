@@ -1,3 +1,5 @@
+import pytest
+
 from app.core.auth import (
     AccessTokenData,
     create_access_token,
@@ -5,6 +7,7 @@ from app.core.auth import (
     hash_password,
     verify_password,
 )
+from app.core.exceptions.exceptions import InvalidTokenError
 
 
 def test_access_token_preserves_actor_type() -> None:
@@ -23,3 +26,8 @@ def test_password_hash_verifies_only_the_original_password() -> None:
 
     assert verify_password("CorrectHorseBattery9", hashed_password)
     assert not verify_password("incorrect", hashed_password)
+
+
+def test_invalid_access_token_raises_domain_error() -> None:
+    with pytest.raises(InvalidTokenError):
+        get_token_claims("invalid")

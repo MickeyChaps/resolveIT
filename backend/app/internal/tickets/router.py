@@ -1,6 +1,8 @@
+import csv
+from io import StringIO
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database.models import Agents, Users
@@ -10,7 +12,7 @@ from app.core.exceptions.exceptions import (
     InvalidOperationError,
     TicketAccessDeniedError,
 )
-from app.internal.auth.service import get_current_principal
+from app.internal.auth.service import get_current_principal, get_current_user
 from app.internal.shared.schemas import Role, Status
 from app.internal.tickets.schema import (
     TicketAssign,
@@ -97,6 +99,48 @@ async def list_tickets(
         category=category,
     )
     return [TicketResponse.model_validate(t) for t in tickets]
+
+
+@router.get("/export")
+async def export_my_tickets(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[Users, Depends(get_current_user)],
+) -> Response:
+    tickets = await ticket_service.list_tickets(
+        session, requester_id=current_user.id
+    )
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    columns = (
+        "id",
+        "title",
+        "description",
+        "status",
+        "category",
+        "priority",
+        "date_created",
+        "resolved_date",
+    )
+    writer.writerow(columns)
+    for ticket in tickets:
+        values = []
+        for column in columns:
+            value = getattr(ticket, column)
+            if hasattr(value, "isoformat"):
+                value = value.isoformat()
+            if isinstance(value, str) and value.lstrip(" \t\r\n").startswith(
+                ("=", "+", "-", "@")
+            ):
+                value = f"'{value}"
+            values.append(value)
+        writer.writerow(values)
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="my-tickets.csv"'
+        },
+    )
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)

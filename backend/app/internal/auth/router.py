@@ -5,18 +5,24 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import AccessTokenData, create_access_token
+from app.core.database.models import Agents, Users
 from app.core.database.session import get_db
 from app.core.exceptions.exceptions import (
+    AgentAlreadyExistsError,
     EntityDoesNotExistError,
     InactiveAgentError,
     InactiveUserError,
+    IntegrityError,
     InvalidTokenError,
     UnAuthorizedError,
 )
 from app.core.settings import app_settings
-from app.internal.agents.schemas import AgentLoginRequest, AgentResponse
+from app.internal.agents.schemas import AgentCreate, AgentLoginRequest, AgentResponse
+from app.internal.agents.service import AgentsService
 from app.internal.auth.schemas import (
     AgentAuthResponse,
+    AgentSignupRequest,
+    CurrentPrincipalResponse,
     ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
@@ -25,12 +31,15 @@ from app.internal.auth.schemas import (
 from app.internal.auth.service import (
     authenticate_agent,
     authenticate_user,
+    get_current_principal,
     get_reset_password_link,
     reset_password,
 )
+from app.internal.shared.schemas import Role
 from app.internal.users.schemas import UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+agents_service = AgentsService()
 
 
 def _set_auth_cookie(response: Response, token: str) -> None:
@@ -39,7 +48,7 @@ def _set_auth_cookie(response: Response, token: str) -> None:
         value=token,
         httponly=True,
         secure=app_settings.environment == "prod",
-        samesite="lax",
+        samesite="none" if app_settings.environment == "prod" else "lax",
         max_age=app_settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/",
     )
@@ -109,6 +118,54 @@ async def agent_login(
     )
 
 
+@router.post(
+    "/agent/signup",
+    response_model=AgentAuthResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def agent_signup(
+    signup: AgentSignupRequest,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> AgentAuthResponse:
+    try:
+        agent = await agents_service.create_agent(
+            session,
+            AgentCreate(**signup.model_dump(), role=Role.JUNIOR_AGENT),
+        )
+        await session.commit()
+    except (AgentAlreadyExistsError, IntegrityError) as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+    token = create_access_token(
+        AccessTokenData(email=agent.email, actor_type="agent"),
+        expires_delta=timedelta(minutes=app_settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    _set_auth_cookie(response, token)
+    return AgentAuthResponse(
+        access_token=token,
+        agent=AgentResponse.model_validate(agent),
+    )
+
+
+@router.get("/me", response_model=CurrentPrincipalResponse)
+async def get_my_session(
+    principal: Annotated[Users | Agents, Depends(get_current_principal)],
+) -> CurrentPrincipalResponse:
+    if isinstance(principal, Agents):
+        return CurrentPrincipalResponse(
+            actor_type="agent",
+            agent=AgentResponse.model_validate(principal),
+        )
+    return CurrentPrincipalResponse(
+        actor_type="user",
+        user=UserResponse.model_validate(principal),
+    )
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(response: Response) -> Response:
     response.delete_cookie(key="auth_session", path="/", httponly=True, samesite="lax")
@@ -122,7 +179,12 @@ async def forgot_password(
     background_tasks: BackgroundTasks,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, str]:
-    await get_reset_password_link(request.email, session, background_tasks)
+    await get_reset_password_link(
+        request.email,
+        session,
+        background_tasks,
+        account_type=request.account_type,
+    )
     return {"message": "If the account exists, password reset instructions were sent."}
 
 

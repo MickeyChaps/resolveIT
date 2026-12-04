@@ -2,6 +2,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.router import router_handler
@@ -27,6 +28,7 @@ from app.core.exceptions.exceptions import (
     UserNotFoundError,
 )
 from app.core.logging.logger import configure_logging
+from app.core.settings import app_settings
 
 _ERROR_STATUS_CODES = {
     AgentAlreadyExistsError: 409,
@@ -59,6 +61,13 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(title="ResolveIT API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=app_settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(router_handler)
 
 

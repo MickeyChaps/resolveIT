@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.internal.agents.schemas import AgentResponse
 from app.internal.users.schemas import UserResponse
@@ -21,6 +23,21 @@ class AgentAuthResponse(BaseModel):
     agent: AgentResponse
 
 
+class AgentSignupRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    first_name: str = Field(min_length=1, max_length=255)
+    last_name: str = Field(min_length=1, max_length=255)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class CurrentPrincipalResponse(BaseModel):
+    actor_type: Literal["user", "agent"]
+    user: UserResponse | None = None
+    agent: AgentResponse | None = None
+
+
 class Session(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -41,6 +58,7 @@ class ResetPasswordRequest(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    account_type: Literal["user", "agent"] = "user"
 
 
 class ChangePasswordAfterCreateAccount(BaseModel):

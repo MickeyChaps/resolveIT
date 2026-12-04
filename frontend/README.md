@@ -1,35 +1,62 @@
-# React + TypeScript + Vite
+# ResolveIT frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+ResolveIT is a React 19, TypeScript, Tailwind CSS v4 and TanStack Router service desk UI.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Start the backend first. Copy `backend/.env.example` to `backend/.env.dev`, fill in the
+PostgreSQL and JWT settings, then run:
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cd backend
+uv sync --extra dev
+uv run alembic upgrade head
+uv run python -m app.seed
+uv run python run_dev.py --host 127.0.0.1 --port 8000
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Use this entry point on Windows so psycopg uses a compatible selector event loop.
+It accepts `--host` and `--port` for local testing.
+
+The seed command creates two users, a senior and a junior agent, and three sample
+tickets. Set the four `SEED_*_PASSWORD` values in the ignored `backend/.env.dev`
+before seeding; those values are the demo login passwords. The seed is idempotent.
+
+Then start the frontend:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+In development, `/api` requests are proxied to `http://127.0.0.1:8000`. Set
+`VITE_API_URL` to the deployed API root (for example
+`https://api.example.com/api/v1`) when the API is on another origin. The backend
+allows credentials only from the configured `CORS_ORIGINS` and `FRONTEND_URL`.
+Sample data is opt-in with `VITE_USE_MOCKS=true`; otherwise API or database errors
+are shown instead of being replaced by fake records.
+
+## Build and lint
+
+```sh
+npm run build
+npm run lint
+```
+
+## Screens
+
+- `/` and `/my-dashboard`: team and personal dashboards
+- `/issues` and `/my-issues`: issue tables with filters, sorting and pagination
+- `/agents`: support team table
+- `/files` and `/my-files`: database-backed report preview and CSV download
+- `/issues/new` and `/my-issues/new`: issue creation variants
+- `/agents/new`: agent creation
+- `/login`: user or agent sign-in
+- `/agent-signup`: junior agent registration
+- `/forgot-password` and `/reset-password`: email-based account recovery
+
+Ticket lists, agent lists, and dashboard charts load from the authenticated database.
+The files screen downloads current ticket data as CSV; there is no persistent file
+upload endpoint. Password reset email delivery requires valid Resend configuration
+and a verified sender in `backend/.env.dev`.
