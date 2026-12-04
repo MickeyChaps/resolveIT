@@ -15,6 +15,7 @@ from app.core.exceptions.exceptions import (
     IntegrityError,
     InvalidTokenError,
     UnAuthorizedError,
+    UserAlreadyExistsError,
 )
 from app.core.settings import app_settings
 from app.internal.agents.schemas import AgentCreate, AgentLoginRequest, AgentResponse
@@ -27,6 +28,7 @@ from app.internal.auth.schemas import (
     LoginRequest,
     LoginResponse,
     ResetPasswordRequest,
+    UserSignupRequest,
 )
 from app.internal.auth.service import (
     authenticate_agent,
@@ -36,10 +38,12 @@ from app.internal.auth.service import (
     reset_password,
 )
 from app.internal.shared.schemas import Role
-from app.internal.users.schemas import UserResponse
+from app.internal.users.schemas import UserCreate, UserResponse
+from app.internal.users.services import UserService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 agents_service = AgentsService()
+user_service = UserService()
 
 
 def _set_auth_cookie(response: Response, token: str) -> None:
@@ -115,6 +119,39 @@ async def agent_login(
     return AgentAuthResponse(
         access_token=token,
         agent=AgentResponse.model_validate(agent),
+    )
+
+
+@router.post(
+    "/signup",
+    response_model=LoginResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def user_signup(
+    signup: UserSignupRequest,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> LoginResponse:
+    try:
+        user = await user_service.create_user(
+            session,
+            UserCreate(**signup.model_dump()),
+        )
+        await session.commit()
+    except (UserAlreadyExistsError, IntegrityError) as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+    token = create_access_token(
+        AccessTokenData(email=user.email, actor_type="user"),
+        expires_delta=timedelta(minutes=app_settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    _set_auth_cookie(response, token)
+    return LoginResponse(
+        access_token=token,
+        user=UserResponse.model_validate(user),
     )
 
 

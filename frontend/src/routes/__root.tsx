@@ -2,7 +2,7 @@ import { Navigate, Outlet, createRootRoute, useRouterState } from "@tanstack/rea
 import { AppShell } from "@/components/AppShell"
 import { useSessionQuery } from "@/hooks"
 
-const publicPaths = ["/login", "/agent-signup", "/forgot-password", "/reset-password"]
+const publicPaths = ["/login", "/signup", "/forgot-password", "/reset-password"]
 
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })

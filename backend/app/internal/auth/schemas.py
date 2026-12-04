@@ -32,6 +32,15 @@ class AgentSignupRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class UserSignupRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    first_name: str = Field(min_length=1, max_length=255)
+    last_name: str = Field(min_length=1, max_length=255)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
 class CurrentPrincipalResponse(BaseModel):
     actor_type: Literal["user", "agent"]
     user: UserResponse | None = None

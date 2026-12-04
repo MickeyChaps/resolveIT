@@ -12,9 +12,9 @@ from app.core.auth import (
     get_token_claims,
     verify_password,
 )
-from app.core.database.models import Agents
-from app.internal.auth.router import agent_signup
-from app.internal.auth.schemas import AgentSignupRequest
+from app.core.database.models import Agents, Users
+from app.internal.auth.router import agent_signup, user_signup
+from app.internal.auth.schemas import AgentSignupRequest, UserSignupRequest
 from app.internal.auth.service import get_reset_password_link, reset_password
 from app.internal.shared.schemas import Role
 
@@ -67,6 +67,58 @@ def test_agent_signup_rejects_client_supplied_role() -> None:
                 "email": "demo.agent@example.com",
                 "password": "secure-demo-password",
                 "role": "SENIOR_AGENT",
+            }
+        )
+
+
+def test_user_signup_creates_user_and_sets_auth_cookie() -> None:
+    async def run() -> None:
+        signup = UserSignupRequest(
+            first_name="Demo",
+            last_name="User",
+            email="demo.user@example.com",
+            password="secure-demo-password",
+        )
+        user = Users(
+            id=9,
+            first_name="Demo",
+            last_name="User",
+            email="demo.user@example.com",
+            password="hashed",
+            department_id=None,
+            is_active=True,
+            date_created=datetime.now(UTC),
+            date_updated=None,
+        )
+        session = AsyncMock()
+        response = Response()
+        create_user = AsyncMock(return_value=user)
+
+        with patch(
+            "app.internal.auth.router.user_service.create_user",
+            create_user,
+        ):
+            result = await user_signup(signup, response, session)
+
+        created_user = create_user.await_args.args[1]
+        assert created_user.department_id is None
+        assert result.user.id == user.id
+        assert get_token_claims(result.access_token)["actor_type"] == "user"
+        assert "httponly" in response.headers["set-cookie"].lower()
+        session.commit.assert_awaited_once()
+
+    asyncio.run(run())
+
+
+def test_user_signup_rejects_client_supplied_department() -> None:
+    with pytest.raises(ValidationError):
+        UserSignupRequest.model_validate(
+            {
+                "first_name": "Demo",
+                "last_name": "User",
+                "email": "demo.user@example.com",
+                "password": "secure-demo-password",
+                "department_id": 1,
             }
         )
 

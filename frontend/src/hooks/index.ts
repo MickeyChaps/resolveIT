@@ -5,14 +5,14 @@ import {
   logout,
   requestPasswordReset,
   resetPassword,
-  signupAgent,
+  signupUser,
 } from "@/api/auth"
 import { createAgent, getAgents } from "@/api/agents"
 import { getDashboard } from "@/api/dashboard"
 import { downloadFile, getFiles } from "@/api/files"
 import { createIssue, getIssues, updateIssueStatus } from "@/api/issues"
 import { mockAgents, mockIssues } from "@/api/mockData"
-import type { AgentSignup, AuthResponse, CreateAgent, CreateIssue, FileRecord, Issue, Session } from "@/schemas"
+import type { AuthResponse, CreateAgent, CreateIssue, FileRecord, Issue, Session, UserSignup } from "@/schemas"
 
 export const queryKeys = {
   session: ["session"] as const,
@@ -42,10 +42,10 @@ export function useLoginMutation() {
   })
 }
 
-export function useAgentSignupMutation() {
+export function useUserSignupMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: AgentSignup) => signupAgent(input),
+    mutationFn: (input: UserSignup) => signupUser(input),
     onSuccess: (authResponse) => {
       queryClient.setQueryData(queryKeys.session, sessionFromAuthResponse(authResponse))
     },

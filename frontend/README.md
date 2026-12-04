@@ -59,4 +59,6 @@ npm run lint
 Ticket lists, agent lists, and dashboard charts load from the authenticated database.
 The files screen downloads current ticket data as CSV; there is no persistent file
 upload endpoint. Password reset email delivery requires valid Resend configuration
-and a verified sender in `backend/.env.dev`.
+in `backend/.env.dev` and a verified sending domain in Resend, with `EMAIL_FROM` set
+to an address on that domain. Resend's unverified test mode only permits sending to
+the Resend account owner's address.

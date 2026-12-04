@@ -10,13 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AgentSignupRouteImport } from './routes/agent-signup'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyDashboardRouteImport } from './routes/my-dashboard'
 import { Route as MyFilesRouteImport } from './routes/my-files'
 import { Route as MyIssuesRouteImport } from './routes/my-issues'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AgentsIndexRouteImport } from './routes/agents/index'
 import { Route as AgentsNewRouteImport } from './routes/agents/new'
 import { Route as FilesIndexRouteImport } from './routes/files/index'
@@ -28,11 +28,6 @@ import { Route as MyIssuesNewRouteImport } from './routes/my-issues/new'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AgentSignupRoute = AgentSignupRouteImport.update({
-  id: '/agent-signup',
-  path: '/agent-signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -63,6 +58,11 @@ const MyIssuesRoute = MyIssuesRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgentsIndexRoute = AgentsIndexRouteImport.update({
@@ -103,13 +103,13 @@ const MyIssuesNewRoute = MyIssuesNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/agent-signup': typeof AgentSignupRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/my-files': typeof MyFilesRoute
   '/my-issues': typeof MyIssuesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
   '/agents/new': typeof AgentsNewRoute
   '/issues/new': typeof IssuesNewRoute
   '/my-issues/new': typeof MyIssuesNewRoute
@@ -120,12 +120,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/agent-signup': typeof AgentSignupRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/my-files': typeof MyFilesRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
   '/agents/new': typeof AgentsNewRoute
   '/issues/new': typeof IssuesNewRoute
   '/my-issues/new': typeof MyIssuesNewRoute
@@ -137,13 +137,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/agent-signup': typeof AgentSignupRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/my-files': typeof MyFilesRoute
   '/my-issues': typeof MyIssuesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
   '/agents/new': typeof AgentsNewRoute
   '/issues/new': typeof IssuesNewRoute
   '/my-issues/new': typeof MyIssuesNewRoute
@@ -156,13 +156,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/agent-signup'
     | '/forgot-password'
     | '/login'
     | '/my-dashboard'
     | '/my-files'
     | '/my-issues'
     | '/reset-password'
+    | '/signup'
     | '/agents/new'
     | '/issues/new'
     | '/my-issues/new'
@@ -173,12 +173,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/agent-signup'
     | '/forgot-password'
     | '/login'
     | '/my-dashboard'
     | '/my-files'
     | '/reset-password'
+    | '/signup'
     | '/agents/new'
     | '/issues/new'
     | '/my-issues/new'
@@ -189,13 +189,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/agent-signup'
     | '/forgot-password'
     | '/login'
     | '/my-dashboard'
     | '/my-files'
     | '/my-issues'
     | '/reset-password'
+    | '/signup'
     | '/agents/new'
     | '/issues/new'
     | '/my-issues/new'
@@ -207,13 +207,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AgentSignupRoute: typeof AgentSignupRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   MyDashboardRoute: typeof MyDashboardRoute
   MyFilesRoute: typeof MyFilesRoute
   MyIssuesRoute: typeof MyIssuesRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SignupRoute: typeof SignupRoute
   AgentsNewRoute: typeof AgentsNewRoute
   IssuesNewRoute: typeof IssuesNewRoute
   AgentsIndexRoute: typeof AgentsIndexRoute
@@ -228,13 +228,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/agent-signup': {
-      id: '/agent-signup'
-      path: '/agent-signup'
-      fullPath: '/agent-signup'
-      preLoaderRoute: typeof AgentSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -277,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agents/': {
@@ -347,13 +347,13 @@ const MyIssuesRouteWithChildren = MyIssuesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AgentSignupRoute: AgentSignupRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   MyDashboardRoute: MyDashboardRoute,
   MyFilesRoute: MyFilesRoute,
   MyIssuesRoute: MyIssuesRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  SignupRoute: SignupRoute,
   AgentsNewRoute: AgentsNewRoute,
   IssuesNewRoute: IssuesNewRoute,
   AgentsIndexRoute: AgentsIndexRoute,

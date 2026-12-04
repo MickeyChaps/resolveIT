@@ -3,13 +3,13 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { isAxiosError } from "axios"
 import { LockKeyhole, ShieldCheck } from "lucide-react"
 import {
-  AgentSignupSchema,
+  UserSignupSchema,
 } from "@/schemas"
 import {
-  useAgentSignupMutation,
   useForgotPasswordMutation,
   useLoginMutation,
   useResetPasswordMutation,
+  useUserSignupMutation,
 } from "@/hooks"
 
 type AuthMode = "login" | "signup" | "forgot" | "reset"
@@ -20,7 +20,7 @@ const fieldClass = "mt-1.5 h-11 w-full rounded-md border border-border bg-backgr
 export function AuthView({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate()
   const loginMutation = useLoginMutation()
-  const signupMutation = useAgentSignupMutation()
+  const signupMutation = useUserSignupMutation()
   const forgotMutation = useForgotPasswordMutation()
   const resetMutation = useResetPasswordMutation()
   const [accountType, setAccountType] = useState<AccountType>("user")
@@ -34,13 +34,13 @@ export function AuthView({ mode }: { mode: AuthMode }) {
 
   const title = {
     login: "Welcome back",
-    signup: "Join the support team",
+    signup: "Create your account",
     forgot: "Reset your password",
     reset: "Choose a new password",
   }[mode]
   const subtitle = {
     login: "Sign in to your ResolveIT account.",
-    signup: "Create an agent account to help resolve requests.",
+    signup: "Create an account to submit and track support requests.",
     forgot: "We'll send reset instructions if the account exists.",
     reset: "Use a new password with at least 8 characters.",
   }[mode]
@@ -63,7 +63,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
       setFormError("Passwords do not match.")
       return
     }
-    const result = AgentSignupSchema.safeParse({
+    const result = UserSignupSchema.safeParse({
       first_name: firstName,
       last_name: lastName,
       email,
@@ -75,9 +75,9 @@ export function AuthView({ mode }: { mode: AuthMode }) {
     }
     try {
       await signupMutation.mutateAsync(result.data)
-      await navigate({ to: "/" })
+      await navigate({ to: "/my-dashboard" })
     } catch (error) {
-      setFormError(errorMessage(error, "Unable to create the agent account."))
+      setFormError(errorMessage(error, "Unable to create your account."))
     }
   }
 
@@ -121,7 +121,13 @@ export function AuthView({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <AuthFrame title={title} subtitle={subtitle}>
+    <AuthFrame
+      title={title}
+      subtitle={subtitle}
+      hideIntro={mode === "login"}
+      hideIntroDetails={mode === "signup"}
+      centerTitle={mode === "signup"}
+    >
       {mode === "login" && (
         <form className="space-y-4" onSubmit={submitLogin}>
           <AccountTypePicker value={accountType} onChange={setAccountType} />
@@ -139,7 +145,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
           {formError && <p className="text-xs text-destructive" role="alert">{formError}</p>}
           <SubmitButton busy={loginMutation.isPending}>Sign in</SubmitButton>
           <p className="text-center text-xs text-muted-foreground">
-            Joining as an agent? <Link className="font-semibold text-primary hover:underline" to="/agent-signup">Create an account</Link>
+            New to ResolveIT? <Link className="font-semibold text-primary hover:underline" to="/signup">Create an account</Link>
           </p>
         </form>
       )}
@@ -157,7 +163,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
             </label>
           </div>
           <label className="block text-xs font-semibold" htmlFor="signup-email">
-            Work email
+            Email
             <input id="signup-email" className={fieldClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <label className="block text-xs font-semibold" htmlFor="signup-password">
@@ -169,7 +175,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
             <input id="signup-confirm-password" className={fieldClass} type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
           </label>
           {formError && <p className="text-xs text-destructive" role="alert">{formError}</p>}
-          <SubmitButton busy={signupMutation.isPending}>Create agent account</SubmitButton>
+          <SubmitButton busy={signupMutation.isPending}>Create account</SubmitButton>
           <p className="text-center text-xs text-muted-foreground">
             Already registered? <Link className="font-semibold text-primary hover:underline" to="/login">Sign in</Link>
           </p>
@@ -180,7 +186,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
         sent ? (
           <div className="space-y-4">
             <p className="rounded-md border border-border bg-background p-3 text-sm leading-6">
-              If that account exists, password reset instructions have been sent.
+              If that account exists, your reset request was received. Check your inbox and spam folder; if no email arrives, contact support.
             </p>
             <Link className="block text-center text-sm font-semibold text-primary hover:underline" to="/login">Return to sign in</Link>
           </div>
@@ -221,10 +227,16 @@ export function AuthView({ mode }: { mode: AuthMode }) {
 function AuthFrame({
   title,
   subtitle,
+  hideIntro = false,
+  hideIntroDetails = false,
+  centerTitle = false,
   children,
 }: {
   title: string
   subtitle: string
+  hideIntro?: boolean
+  hideIntroDetails?: boolean
+  centerTitle?: boolean
   children: ReactNode
 }) {
   return (
@@ -232,17 +244,25 @@ function AuthFrame({
       <div aria-hidden className="absolute -left-32 -top-32 size-96 rounded-full bg-primary/10 blur-3xl" />
       <div aria-hidden className="absolute -bottom-40 -right-32 size-[30rem] rounded-full bg-[#65aab7]/15 blur-3xl" />
       <section className="relative w-full max-w-[440px] rounded-2xl border border-border bg-card p-7 shadow-[var(--resolveit-shadow)] sm:p-9">
-        <Link to="/login" className="mb-8 inline-flex items-center gap-3">
+        <Link to="/login" className="mx-auto mb-8 flex w-fit items-center justify-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-sidebar text-lg font-bold text-sidebar-foreground">R</span>
           <span className="text-sm font-bold tracking-tight">ResolveIT</span>
         </Link>
-        <div className="mb-7">
-          <div className="mb-4 grid size-11 place-items-center rounded-full bg-secondary text-primary">
-            {title.includes("password") ? <LockKeyhole size={20} /> : <ShieldCheck size={21} />}
+        {hideIntro ? (
+          <h1 className="sr-only">Sign in</h1>
+        ) : (
+          <div className="mb-7">
+            {!hideIntroDetails && (
+              <div className="mb-4 grid size-11 place-items-center rounded-full bg-secondary text-primary">
+                {title.includes("password") ? <LockKeyhole size={20} /> : <ShieldCheck size={21} />}
+              </div>
+            )}
+            <h1 className={`text-2xl font-bold tracking-tight ${centerTitle ? "text-center" : ""}`}>{title}</h1>
+            {!hideIntroDetails && (
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{subtitle}</p>
+            )}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{subtitle}</p>
-        </div>
+        )}
         {children}
       </section>
       <p className="absolute bottom-4 text-[11px] text-muted-foreground">ResolveIT · IT service management</p>

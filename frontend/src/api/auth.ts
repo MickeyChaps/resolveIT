@@ -1,10 +1,10 @@
 import { isAxiosError } from "axios"
 import { apiClient } from "./client"
 import {
-  AgentSignupSchema,
   AuthResponseSchema,
   SessionSchema,
-  type AgentSignup,
+  UserSignupSchema,
+  type UserSignup,
   type Session,
 } from "@/schemas"
 
@@ -28,9 +28,9 @@ export async function login(
   return AuthResponseSchema.parse(response.data)
 }
 
-export async function signupAgent(input: AgentSignup) {
-  const parsed = AgentSignupSchema.parse(input)
-  const response = await apiClient.post<unknown>("/auth/agent/signup", parsed)
+export async function signupUser(input: UserSignup) {
+  const parsed = UserSignupSchema.parse(input)
+  const response = await apiClient.post<unknown>("/auth/signup", parsed)
   return AuthResponseSchema.parse(response.data)
 }
 

@@ -118,7 +118,7 @@ export const AuthResponseSchema = z.union([
   AuthTokenSchema.extend({ agent: AgentSchema }),
 ])
 
-export const AgentSignupSchema = z.object({
+export const UserSignupSchema = z.object({
   first_name: z.string().trim().min(1, "Enter your first name."),
   last_name: z.string().trim().min(1, "Enter your last name."),
   email: z.string().trim().email("Enter a valid email address."),
@@ -173,5 +173,5 @@ export type CreateAgent = z.infer<typeof CreateAgentSchema>
 export type User = z.infer<typeof UserSchema>
 export type Session = z.infer<typeof SessionSchema>
 export type AuthResponse = z.infer<typeof AuthResponseSchema>
-export type AgentSignup = z.infer<typeof AgentSignupSchema>
+export type UserSignup = z.infer<typeof UserSignupSchema>
 export type FileRecord = z.infer<typeof FileSchema>
