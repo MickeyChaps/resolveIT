@@ -12,7 +12,7 @@ export const IssueStatusSchema = z.enum([
 ])
 
 export const DashboardSummarySchema = z.object({
-  total_issues: z.number().nonnegative(),
+  totalIssues: z.number().nonnegative(),
   resolved: z.number().nonnegative(),
   unassigned: z.number().nonnegative(),
   open: z.number().nonnegative(),
@@ -33,8 +33,8 @@ export const DashboardSchema = z.object({
   range: z.enum(["3m", "6m", "12m"]),
   summary: DashboardSummarySchema,
   activity: z.array(ActivityPointSchema),
-  by_category: BreakdownSchema,
-  by_agent: BreakdownSchema,
+  byCategory: BreakdownSchema,
+  byAgent: BreakdownSchema,
 })
 
 export const IssueSchema = z.object({
@@ -44,13 +44,13 @@ export const IssueSchema = z.object({
   category: CategorySchema,
   priority: PrioritySchema,
   status: IssueStatusSchema,
-  requester_id: z.number().int(),
-  assigned_agent_id: z.number().int().nullable(),
-  date_created: z.string(),
-  date_updated: z.string().nullable(),
-  resolved_date: z.string().nullable(),
-  requester_name: z.string().optional(),
-  assigned_agent_name: z.string().nullable().optional(),
+  requesterId: z.number().int(),
+  assignedAgentId: z.number().int().nullable(),
+  dateCreated: z.string(),
+  dateUpdated: z.string().nullable(),
+  resolvedDate: z.string().nullable(),
+  requesterName: z.string().optional(),
+  assignedAgentName: z.string().nullable().optional(),
 })
 export const IssuesSchema = z.array(IssueSchema)
 
@@ -63,54 +63,54 @@ export const CreateIssueSchema = z.object({
 
 export const AgentSchema = z.object({
   id: z.number().int().positive(),
-  first_name: z.string(),
-  last_name: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
   email: z.string().email(),
-  department_id: z.number().int().nullable(),
+  departmentId: z.number().int().nullable(),
   role: z.enum(["JUNIOR_AGENT", "SENIOR_AGENT"]),
-  is_active: z.boolean(),
-  date_created: z.string(),
-  date_updated: z.string().nullable(),
+  isActive: z.boolean(),
+  dateCreated: z.string(),
+  dateUpdated: z.string().nullable(),
   specialty: z.string().optional(),
-  assigned_issues: z.number().nonnegative().optional(),
+  assignedIssues: z.number().nonnegative().optional(),
 })
 export const AgentsSchema = z.array(AgentSchema)
 
 export const CreateAgentSchema = z.object({
-  first_name: z.string().trim().min(1, "Enter a first name."),
-  last_name: z.string().trim().min(1, "Enter a last name."),
+  firstName: z.string().trim().min(1, "Enter a first name."),
+  lastName: z.string().trim().min(1, "Enter a last name."),
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters."),
-  is_active: z.boolean(),
+  isActive: z.boolean(),
 })
 
 export const UserSchema = z.object({
   id: z.number().int().positive(),
-  first_name: z.string(),
-  last_name: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
   email: z.string().email(),
-  department_id: z.number().int().nullable(),
-  is_active: z.boolean(),
-  date_created: z.string(),
-  date_updated: z.string().nullable(),
+  departmentId: z.number().int().nullable(),
+  isActive: z.boolean(),
+  dateCreated: z.string(),
+  dateUpdated: z.string().nullable(),
 })
 
-export const SessionSchema = z.discriminatedUnion("actor_type", [
+export const SessionSchema = z.discriminatedUnion("actorType", [
   z.object({
-    actor_type: z.literal("user"),
+    actorType: z.literal("user"),
     user: UserSchema,
     agent: z.null().optional(),
   }),
   z.object({
-    actor_type: z.literal("agent"),
+    actorType: z.literal("agent"),
     agent: AgentSchema,
     user: z.null().optional(),
   }),
 ])
 
 const AuthTokenSchema = z.object({
-  access_token: z.string(),
-  token_type: z.string(),
+  accessToken: z.string(),
+  tokenType: z.string(),
 })
 
 export const AuthResponseSchema = z.union([
@@ -119,8 +119,8 @@ export const AuthResponseSchema = z.union([
 ])
 
 export const UserSignupSchema = z.object({
-  first_name: z.string().trim().min(1, "Enter your first name."),
-  last_name: z.string().trim().min(1, "Enter your last name."),
+  firstName: z.string().trim().min(1, "Enter your first name."),
+  lastName: z.string().trim().min(1, "Enter your last name."),
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters."),
 })
@@ -129,26 +129,26 @@ export const FileSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.enum(["PDF", "CSV", "XLSX"]),
-  date_exported: z.string(),
+  dateExported: z.string(),
   size: z.string(),
-  exported_by: z.string(),
-  download_url: z.string().optional(),
-  is_personal: z.boolean().optional(),
+  exportedBy: z.string(),
+  downloadUrl: z.string().optional(),
+  isPersonal: z.boolean().optional(),
 })
 export const FilesSchema = z.array(FileSchema)
 
 export const ReportResponseSchema = z.object({
-  start_date: z.string().nullable(),
-  end_date: z.string().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
   summary: z.object({
-    total_tickets: z.number(),
-    open_tickets: z.number(),
-    resolved_tickets: z.number(),
-    unassigned_tickets: z.number(),
+    totalTickets: z.number(),
+    openTickets: z.number(),
+    resolvedTickets: z.number(),
+    unassignedTickets: z.number(),
   }),
-  by_status: z.array(z.object({ label: z.string(), count: z.number() })),
-  by_category: z.array(z.object({ label: z.string(), count: z.number() })),
-  by_agent: z.array(z.object({ label: z.string(), count: z.number() })),
+  byStatus: z.array(z.object({ label: z.string(), count: z.number() })),
+  byCategory: z.array(z.object({ label: z.string(), count: z.number() })),
+  byAgent: z.array(z.object({ label: z.string(), count: z.number() })),
   tickets: z.array(
     z.object({
       id: z.number(),
@@ -156,11 +156,11 @@ export const ReportResponseSchema = z.object({
       status: z.string(),
       category: z.string(),
       priority: z.string(),
-      requester_name: z.string(),
-      assigned_agent_name: z.string().nullable(),
-      date_created: z.string(),
-      date_updated: z.string().nullable(),
-      resolved_date: z.string().nullable(),
+      requesterName: z.string(),
+      assignedAgentName: z.string().nullable(),
+      dateCreated: z.string(),
+      dateUpdated: z.string().nullable(),
+      resolvedDate: z.string().nullable(),
     }),
   ),
 })

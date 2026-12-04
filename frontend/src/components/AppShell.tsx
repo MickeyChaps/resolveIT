@@ -37,10 +37,10 @@ export function AppShell({
   const logoutMutation = useLogoutMutation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [logoutError, setLogoutError] = useState("")
-  const isUser = session.actor_type === "user"
+  const isUser = session.actorType === "user"
   const actor = isUser ? session.user : session.agent
-  const fullName = `${actor.first_name} ${actor.last_name}`
-  const initials = `${actor.first_name[0] ?? ""}${actor.last_name[0] ?? ""}`.toUpperCase()
+  const fullName = `${actor.firstName} ${actor.lastName}`
+  const initials = `${actor.firstName[0] ?? ""}${actor.lastName[0] ?? ""}`.toUpperCase()
   const items = isUser ? userItems : adminItems
   const signOut = async () => {
     setLogoutError("")

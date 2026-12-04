@@ -14,7 +14,7 @@ export function CreateAgentView() {
     fullName: "",
     email: "",
     password: "",
-    is_active: true,
+    isActive: true,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -22,13 +22,13 @@ export function CreateAgentView() {
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setErrors({})
-    const [first_name = "", ...lastNames] = values.fullName.trim().split(/\s+/)
+    const [firstName = "", ...lastNames] = values.fullName.trim().split(/\s+/)
     const result = CreateAgentSchema.safeParse({
-      first_name,
-      last_name: lastNames.join(" "),
+      firstName,
+      lastName: lastNames.join(" "),
       email: values.email,
       password: values.password,
-      is_active: values.is_active,
+      isActive: values.isActive,
     })
     if (!result.success) {
       setErrors(Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message])))
@@ -52,7 +52,7 @@ export function CreateAgentView() {
         <form className="mt-5 space-y-3" onSubmit={submit} noValidate>
           <label htmlFor="agent-name" className="block text-xs font-semibold">Full name *
             <input id="agent-name" className={`${fieldClass} mt-1.5 font-normal`} placeholder="e.g. Chipo Ndlovu" value={values.fullName} onChange={(event) => setValues({ ...values, fullName: event.target.value })} />
-            <FieldError>{errors.first_name || errors.last_name}</FieldError>
+            <FieldError>{errors.firstName || errors.lastName}</FieldError>
           </label>
           <label htmlFor="agent-email" className="block text-xs font-semibold">Email *
             <input id="agent-email" type="email" className={`${fieldClass} mt-1.5 font-normal`} placeholder="name@company.com" value={values.email} onChange={(event) => setValues({ ...values, email: event.target.value })} />
@@ -67,8 +67,8 @@ export function CreateAgentView() {
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs">
               <input
                 type="checkbox"
-                checked={values.is_active}
-                onChange={(event) => setValues({ ...values, is_active: event.target.checked })}
+                checked={values.isActive}
+                onChange={(event) => setValues({ ...values, isActive: event.target.checked })}
                 className="peer sr-only"
               />
               <span className="relative h-[18px] w-8 rounded-full bg-[#9aafb3] transition peer-checked:bg-primary after:absolute after:left-[2px] after:top-[2px] after:size-[14px] after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-[14px]" />

@@ -54,9 +54,9 @@ export function useUserSignupMutation() {
 
 function sessionFromAuthResponse(authResponse: AuthResponse): Session {
   if ("user" in authResponse) {
-    return { actor_type: "user", user: authResponse.user }
+    return { actorType: "user", user: authResponse.user }
   }
-  return { actor_type: "agent", agent: authResponse.agent }
+  return { actorType: "agent", agent: authResponse.agent }
 }
 
 export function useForgotPasswordMutation() {

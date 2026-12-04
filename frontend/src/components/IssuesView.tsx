@@ -50,19 +50,19 @@ const columns = column.columns([
     header: "Status",
     cell: ({ row }) => <IssueStatusCell issue={row.original} />,
   }),
-  column.accessor((issue) => issue.requester_name ?? `User ${issue.requester_id}`, {
+  column.accessor((issue) => issue.requesterName ?? `User ${issue.requesterId}`, {
     id: "requester", header: "Requester",
   }),
-  column.accessor((issue) => issue.assigned_agent_name ?? "—", {
+  column.accessor((issue) => issue.assignedAgentName ?? "—", {
     id: "agent",
     header: "Assigned Agent",
     cell: ({ row }) => <IssueAssignmentCell issue={row.original} />,
   }),
-  column.accessor("date_created", {
+  column.accessor("dateCreated", {
     header: "Created At",
     cell: ({ getValue }) => <span className="whitespace-nowrap">{formatDate(getValue())}</span>,
   }),
-  column.accessor((issue) => issue.resolved_date ?? "—", {
+  column.accessor((issue) => issue.resolvedDate ?? "—", {
     id: "resolved", header: "Resolved At",
     cell: ({ getValue }) => getValue() === "—" ? "—" : formatDate(getValue()),
   }),
@@ -77,7 +77,7 @@ export function IssuesView({ mine = false }: { mine?: boolean }) {
   const [category, setCategory] = useState("ALL")
 
   const rows = useMemo(() => (query.data ?? []).filter((issue) => {
-    const matchesText = `${issue.title} ${issue.description ?? ""} ${issue.requester_name ?? ""}`
+    const matchesText = `${issue.title} ${issue.description ?? ""} ${issue.requesterName ?? ""}`
       .toLowerCase().includes(search.toLowerCase())
     return matchesText
       && (status === "ALL" || issue.status === status)
@@ -91,10 +91,10 @@ export function IssuesView({ mine = false }: { mine?: boolean }) {
   const metrics = [
     [mine ? "My Issues" : "Total Issues", list.length],
     ["Resolved", list.filter((issue) => issue.status === "RESOLVED").length],
-    ["Unassigned", list.filter((issue) => issue.assigned_agent_id === null).length],
+    ["Unassigned", list.filter((issue) => issue.assignedAgentId === null).length],
     ["Open", list.filter((issue) => issue.status === "OPEN" || issue.status === "REOPENED").length],
   ]
-  const isAgent = sessionQuery.data?.actor_type === "agent"
+  const isAgent = sessionQuery.data?.actorType === "agent"
 
   return (
     <>
@@ -150,7 +150,7 @@ export function IssuesView({ mine = false }: { mine?: boolean }) {
 function IssueStatusCell({ issue }: { issue: Issue }) {
   const sessionQuery = useSessionQuery()
   const mutation = useUpdateIssueStatusMutation()
-  const isAgent = sessionQuery.data?.actor_type === "agent"
+  const isAgent = sessionQuery.data?.actorType === "agent"
 
   if (!isAgent) return <StatusBadge status={issue.status} />
 
@@ -178,21 +178,21 @@ function IssueStatusCell({ issue }: { issue: Issue }) {
 function IssueAssignmentCell({ issue }: { issue: Issue }) {
   const sessionQuery = useSessionQuery()
   const session = sessionQuery.data
-  const currentAgent = session?.actor_type === "agent" ? session.agent : undefined
+  const currentAgent = session?.actorType === "agent" ? session.agent : undefined
   const isSeniorAgent = currentAgent?.role === "SENIOR_AGENT"
   const agentsQuery = useAgentsQuery(Boolean(currentAgent))
   const assignMutation = useAssignIssueMutation()
   const claimMutation = useClaimIssueMutation()
   const mutationPending = assignMutation.isPending || claimMutation.isPending
-  const assignedAgent = agentsQuery.data?.find((agent) => agent.id === issue.assigned_agent_id)
-  const assignedAgentName = issue.assigned_agent_name
-    ?? (assignedAgent ? `${assignedAgent.first_name} ${assignedAgent.last_name}` : "—")
+  const assignedAgent = agentsQuery.data?.find((agent) => agent.id === issue.assignedAgentId)
+  const assignedAgentName = issue.assignedAgentName
+    ?? (assignedAgent ? `${assignedAgent.firstName} ${assignedAgent.lastName}` : "—")
 
   if (!currentAgent) return <span>{assignedAgentName}</span>
 
   if (isSeniorAgent) {
     const availableAgents = (agentsQuery.data ?? []).filter(
-      (agent) => agent.is_active || agent.id === issue.assigned_agent_id,
+      (agent) => agent.isActive || agent.id === issue.assignedAgentId,
     )
     return (
       <div className="min-w-[150px]">
@@ -200,7 +200,7 @@ function IssueAssignmentCell({ issue }: { issue: Issue }) {
           aria-label={`Assign issue ${issue.id}`}
           className="h-8 w-full rounded-md border border-border bg-card px-2 text-xs outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
           disabled={mutationPending || agentsQuery.isPending || Boolean(agentsQuery.error)}
-          value={issue.assigned_agent_id?.toString() ?? ""}
+          value={issue.assignedAgentId?.toString() ?? ""}
           onChange={(event) => {
             const assignedAgentId = Number(event.target.value)
             if (Number.isInteger(assignedAgentId) && assignedAgentId > 0) {
@@ -213,8 +213,8 @@ function IssueAssignmentCell({ issue }: { issue: Issue }) {
           </option>
           {availableAgents.map((agent: Agent) => (
             <option value={agent.id} key={agent.id}>
-              {agent.first_name} {agent.last_name}
-              {!agent.is_active ? " (inactive)" : ""}
+              {agent.firstName} {agent.lastName}
+              {!agent.isActive ? " (inactive)" : ""}
             </option>
           ))}
         </select>
@@ -228,11 +228,11 @@ function IssueAssignmentCell({ issue }: { issue: Issue }) {
     )
   }
 
-  if (issue.assigned_agent_id !== null && issue.assigned_agent_id !== currentAgent.id) {
+  if (issue.assignedAgentId !== null && issue.assignedAgentId !== currentAgent.id) {
     return <span>{assignedAgentName}</span>
   }
 
-  const claimedByCurrentAgent = issue.assigned_agent_id === currentAgent.id
+  const claimedByCurrentAgent = issue.assignedAgentId === currentAgent.id
   return (
     <div className="min-w-[150px]">
       <select

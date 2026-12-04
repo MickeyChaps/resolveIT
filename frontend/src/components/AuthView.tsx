@@ -1,6 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { isAxiosError } from "axios"
 import { LockKeyhole, ShieldCheck } from "lucide-react"
 import {
   UserSignupSchema,
@@ -11,6 +10,7 @@ import {
   useResetPasswordMutation,
   useUserSignupMutation,
 } from "@/hooks"
+import { ApiError } from "@/lib/requests"
 
 type AuthMode = "login" | "signup" | "forgot" | "reset"
 type AccountType = "user" | "agent"
@@ -64,8 +64,8 @@ export function AuthView({ mode }: { mode: AuthMode }) {
       return
     }
     const result = UserSignupSchema.safeParse({
-      first_name: firstName,
-      last_name: lastName,
+      firstName,
+      lastName,
       email,
       password,
     })
@@ -310,9 +310,6 @@ function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }
 }
 
 function errorMessage(error: unknown, fallback: string): string {
-  if (isAxiosError(error)) {
-    const detail: unknown = error.response?.data?.detail
-    if (typeof detail === "string") return detail
-  }
+  if (error instanceof ApiError) return error.message
   return fallback
 }

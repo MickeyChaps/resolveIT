@@ -29,7 +29,7 @@ function RootLayout() {
   if (!sessionQuery.data) return <Navigate to="/login" replace />
 
   const session = sessionQuery.data
-  if (session.actor_type === "user") {
+  if (session.actorType === "user") {
     if (!pathname.startsWith("/my-")) return <Navigate to="/my-dashboard" replace />
   } else {
     if (pathname.startsWith("/my-")) return <Navigate to="/" replace />

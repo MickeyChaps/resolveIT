@@ -16,25 +16,25 @@ export function AgentsView() {
   const [search, setSearch] = useState("")
   const [activeFilter, setActiveFilter] = useState("ALL")
   const rows = useMemo(() => (query.data ?? []).filter((agent) => {
-    const queryText = `${agent.first_name} ${agent.last_name} ${agent.email}`.toLowerCase()
+    const queryText = `${agent.firstName} ${agent.lastName} ${agent.email}`.toLowerCase()
     return queryText.includes(search.toLowerCase())
-      && (activeFilter === "ALL" || agent.is_active === (activeFilter === "ACTIVE"))
+      && (activeFilter === "ALL" || agent.isActive === (activeFilter === "ACTIVE"))
   }), [activeFilter, query.data, search])
 
-  const activeCount = (query.data ?? []).filter((agent) => agent.is_active).length
-  const isSeniorAgent = sessionQuery.data?.actor_type === "agent"
+  const activeCount = (query.data ?? []).filter((agent) => agent.isActive).length
+  const isSeniorAgent = sessionQuery.data?.actorType === "agent"
     && sessionQuery.data.agent.role === "SENIOR_AGENT"
   const assignedByAgent = useMemo(() => {
     const counts = new Map<number, number>()
     for (const issue of issuesQuery.data ?? []) {
-      if (issue.assigned_agent_id !== null) {
-        counts.set(issue.assigned_agent_id, (counts.get(issue.assigned_agent_id) ?? 0) + 1)
+      if (issue.assignedAgentId !== null) {
+        counts.set(issue.assignedAgentId, (counts.get(issue.assignedAgentId) ?? 0) + 1)
       }
     }
     return counts
   }, [issuesQuery.data])
   const agentColumns = useMemo(() => column.columns([
-    column.accessor((agent) => `${agent.first_name} ${agent.last_name}`, {
+    column.accessor((agent) => `${agent.firstName} ${agent.lastName}`, {
       id: "agent",
       header: "Agent",
       cell: ({ row, getValue }) => (
@@ -50,13 +50,13 @@ export function AgentsView() {
       ),
     }),
     column.accessor("email", { header: "Email" }),
-    column.accessor((agent) => agent.department_id ? `Department #${agent.department_id}` : "No department", {
+    column.accessor((agent) => agent.departmentId ? `Department #${agent.departmentId}` : "No department", {
       id: "department", header: "Department",
     }),
     column.accessor((agent) => assignedByAgent.get(agent.id) ?? 0, {
       id: "assigned", header: "Assigned issues",
     }),
-    column.accessor("is_active", {
+    column.accessor("isActive", {
       header: "Status",
       cell: ({ getValue }) => (
         <span className={`inline-flex min-w-[78px] justify-center rounded-full px-3 py-1 text-[11px] font-semibold ${getValue() ? "bg-[#d9f0f3]" : "bg-[#d3e6e9]"}`}>

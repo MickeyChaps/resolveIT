@@ -1,39 +1,39 @@
-import { apiClient, isMockMode } from "./client"
+import { isMockMode } from "./client"
 import { FilesSchema, IssuesSchema, ReportResponseSchema, type FileRecord } from "@/schemas"
 import { mockFiles } from "./mockData"
+import { request } from "@/lib/requests"
 
 export async function getFiles(mine = false): Promise<FileRecord[]> {
   if (isMockMode) {
-    return FilesSchema.parse(mockFiles.filter((file) => !mine || file.is_personal))
+    return FilesSchema.parse(mockFiles.filter((file) => !mine || file.isPersonal))
   }
 
-  const response = await apiClient.get<unknown>(
-    mine ? "/tickets/all-tickets" : "/reports",
-  )
   const count = mine
-    ? IssuesSchema.parse(response.data).length
-    : ReportResponseSchema.parse(response.data).summary.total_tickets
+    ? (await request({ method: "GET", url: "/tickets/all-tickets" }, IssuesSchema)).length
+    : (await request({ method: "GET", url: "/reports" }, ReportResponseSchema)).summary.totalTickets
   const file = {
     id: mine ? "my-current-tickets" : "team-current-tickets",
     name: mine ? "My tickets.csv" : "Team ticket report.csv",
     type: "CSV" as const,
-    date_exported: "Available now",
+    dateExported: "Available now",
     size: `${count} issues`,
-    exported_by: "ResolveIT",
-    download_url: mine ? "/tickets/export" : "/reports/export?format=csv",
-    is_personal: mine,
+    exportedBy: "ResolveIT",
+    downloadUrl: mine ? "/tickets/export" : "/reports/export?format=csv",
+    isPersonal: mine,
   }
   return FilesSchema.parse([file])
 }
 
 export async function downloadFile(file: FileRecord): Promise<void> {
-  if (!file.download_url) {
+  if (!file.downloadUrl) {
     throw new Error("This file does not have a download endpoint.")
   }
-  const response = await apiClient.get<Blob>(file.download_url, {
+  const blob = await request<Blob>({
+    method: "GET",
+    url: file.downloadUrl,
     responseType: "blob",
   })
-  const url = URL.createObjectURL(response.data)
+  const url = URL.createObjectURL(blob)
   const anchor = document.createElement("a")
   anchor.href = url
   anchor.download = file.name

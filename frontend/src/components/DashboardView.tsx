@@ -104,21 +104,21 @@ export function DashboardView({ mine = false }: { mine?: boolean }) {
 
   const stats = mine
     ? [
-        ["My Issues", dashboard.summary.total_issues],
+        ["My Issues", dashboard.summary.totalIssues],
         ["Resolved", dashboard.summary.resolved],
         ["Open", issuesQuery.data?.filter((issue) => issue.status === "OPEN" || issue.status === "REOPENED").length ?? 0],
         ["In Progress", issuesQuery.data?.filter((issue) => issue.status === "IN_PROGRESS").length ?? 0],
       ]
     : [
-        ["Total Issues", dashboard.summary.total_issues],
+        ["Total Issues", dashboard.summary.totalIssues],
         ["Resolved", dashboard.summary.resolved],
         ["Unassigned", dashboard.summary.unassigned],
         ["Open", dashboard.summary.open],
       ]
   const secondData = mine
     ? createPersonalStatusBreakdown(issuesQuery.data ?? [])
-    : dashboard.by_agent.items
-  const secondTotal = mine ? dashboard.summary.total_issues : dashboard.by_agent.total
+    : dashboard.byAgent.items
+  const secondTotal = mine ? dashboard.summary.totalIssues : dashboard.byAgent.total
 
   return (
     <div className="grid min-h-[calc(100vh-152px)] grid-rows-[auto_minmax(220px,1fr)_minmax(230px,1fr)] gap-5 max-xl:grid-rows-[auto_220px_minmax(230px,1fr)] max-md:min-h-0 max-md:grid-rows-none">
@@ -142,7 +142,7 @@ export function DashboardView({ mine = false }: { mine?: boolean }) {
         <ActivityChart data={dashboard.activity} />
       </section>
       <section className="grid min-h-0 grid-cols-2 gap-5 max-md:grid-cols-1">
-        <BreakdownCard title={mine ? "My issues by category" : "Issues by category"} total={dashboard.by_category.total} items={dashboard.by_category.items} />
+        <BreakdownCard title={mine ? "My issues by category" : "Issues by category"} total={dashboard.byCategory.total} items={dashboard.byCategory.items} />
         <BreakdownCard
           title={mine ? "My issues by status" : "Issues by Agent"}
           total={secondTotal}
@@ -161,12 +161,12 @@ function createPersonalDashboard(issues: Issue[]): Dashboard {
     return {
       month: monthStart.toLocaleString("en", { month: "short" }),
       created: issues.filter((issue) => {
-        const created = new Date(issue.date_created)
+        const created = new Date(issue.dateCreated)
         return created >= monthStart && created < nextMonth
       }).length,
       resolved: issues.filter((issue) => {
-        if (!issue.resolved_date) return false
-        const resolved = new Date(issue.resolved_date)
+        if (!issue.resolvedDate) return false
+        const resolved = new Date(issue.resolvedDate)
         return resolved >= monthStart && resolved < nextMonth
       }).length,
     }
@@ -180,17 +180,17 @@ function createPersonalDashboard(issues: Issue[]): Dashboard {
   return {
     range: "6m",
     summary: {
-      total_issues: issues.length,
+      totalIssues: issues.length,
       resolved,
-      unassigned: issues.filter((issue) => issue.assigned_agent_id === null).length,
+      unassigned: issues.filter((issue) => issue.assignedAgentId === null).length,
       open,
     },
     activity,
-    by_category: {
+    byCategory: {
       total: byCategory.reduce((sum, item) => sum + item.count, 0),
       items: byCategory,
     },
-    by_agent: { total: 0, items: [] },
+    byAgent: { total: 0, items: [] },
   }
 }
 

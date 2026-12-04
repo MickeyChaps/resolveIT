@@ -36,9 +36,9 @@ export function FilesView({ mine = false }: { mine?: boolean }) {
       ),
     }),
     column.accessor("type", { header: "Type" }),
-    column.accessor("date_exported", { header: "Date exported" }),
+    column.accessor("dateExported", { header: "Date exported" }),
     column.accessor("size", { header: "Size" }),
-    column.accessor("exported_by", { header: "Exported by" }),
+    column.accessor("exportedBy", { header: "Exported by" }),
     column.display({
       id: "download",
       header: "",
