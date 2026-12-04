@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database.models import Agents, Tickets, Users
@@ -90,6 +91,36 @@ class TicketService:
             order_by=Tickets.date_created.desc(),
             **filters,
         )
+
+    async def list_tickets_with_assigned_agent_names(
+        self,
+        session: AsyncSession,
+        *,
+        requester_id: int | None = None,
+        assigned_agent_id: int | None = None,
+        status: Status | None = None,
+        category: str | None = None,
+    ) -> list[tuple[Tickets, str | None]]:
+        stmt = select(Tickets, Agents.first_name, Agents.last_name).outerjoin(
+            Agents, Tickets.assigned_agent_id == Agents.id
+        )
+        if requester_id is not None:
+            stmt = stmt.where(Tickets.requester_id == requester_id)
+        if assigned_agent_id is not None:
+            stmt = stmt.where(Tickets.assigned_agent_id == assigned_agent_id)
+        if status is not None:
+            stmt = stmt.where(Tickets.status == status)
+        if category is not None:
+            stmt = stmt.where(Tickets.category == category)
+
+        rows = (await session.execute(stmt.order_by(Tickets.date_created.desc()))).all()
+        return [
+            (
+                ticket,
+                f"{first_name} {last_name}" if first_name is not None else None,
+            )
+            for ticket, first_name, last_name in rows
+        ]
 
     async def update_ticket(
         self,

@@ -85,8 +85,13 @@ export function useDashboardQuery(enabled = true) {
   return useQuery({ queryKey: queryKeys.dashboard, queryFn: getDashboard, enabled })
 }
 
-export function useIssuesQuery(enabled = true) {
-  return useQuery({ queryKey: queryKeys.issues, queryFn: getIssues, enabled })
+export function useIssuesQuery(enabled = true, refetchInterval: number | false = false) {
+  return useQuery({
+    queryKey: queryKeys.issues,
+    queryFn: getIssues,
+    enabled,
+    refetchInterval,
+  })
 }
 
 export function useAgentsQuery(enabled = true) {

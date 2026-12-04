@@ -40,6 +40,7 @@ class TicketResponse(BaseModel):
     status: Status
     requester_id: int
     assigned_agent_id: int | None = None
+    assigned_agent_name: str | None = None
     date_created: datetime
     date_updated: datetime | None = None
     resolved_date: datetime | None = None

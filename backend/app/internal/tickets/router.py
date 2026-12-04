@@ -91,14 +91,19 @@ async def list_tickets(
         # Standard users can only list their own tickets
         requester_filter = current_user.id
 
-    tickets = await ticket_service.list_tickets(
+    tickets = await ticket_service.list_tickets_with_assigned_agent_names(
         session,
         requester_id=requester_filter,
         assigned_agent_id=agent_filter,
         status=ticket_status,
         category=category,
     )
-    return [TicketResponse.model_validate(t) for t in tickets]
+    return [
+        TicketResponse.model_validate(ticket).model_copy(
+            update={"assigned_agent_name": assigned_agent_name}
+        )
+        for ticket, assigned_agent_name in tickets
+    ]
 
 
 @router.get("/export")

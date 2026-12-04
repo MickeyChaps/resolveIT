@@ -69,7 +69,7 @@ const columns = column.columns([
 ])
 
 export function IssuesView({ mine = false }: { mine?: boolean }) {
-  const query = useIssuesQuery()
+  const query = useIssuesQuery(true, mine ? 10_000 : false)
   const sessionQuery = useSessionQuery()
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState("ALL")
@@ -222,7 +222,9 @@ function IssueAssignmentCell({ issue }: { issue: Issue }) {
           <p className="mt-1 text-[10px] text-destructive" role="alert">Could not load agents.</p>
         )}
         {assignMutation.error && (
-          <p className="mt-1 text-[10px] text-destructive" role="alert">Assignment failed.</p>
+          <p className="mt-1 text-[10px] text-destructive" role="alert">
+            Assignment failed: {assignMutation.error.message}
+          </p>
         )}
       </div>
     )
