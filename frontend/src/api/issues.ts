@@ -1,5 +1,5 @@
 import { apiClient, getValidated, isMockMode } from "./client"
-import { mockIssues } from "./mockData"
+import { mockAgents, mockIssues } from "./mockData"
 import { CreateIssueSchema, IssuesSchema, IssueSchema, type CreateIssue, type Issue } from "@/schemas"
 
 export function getIssues() {
@@ -36,6 +36,49 @@ export async function updateIssueStatus(
   const response = await apiClient.patch<unknown>(
     `/agents/tickets/${issueId}/status`,
     { status },
+  )
+  return IssueSchema.parse(response.data)
+}
+
+export async function assignIssue(
+  issueId: number,
+  assignedAgentId: number,
+): Promise<Issue> {
+  if (isMockMode) {
+    const issue = mockIssues.find((item) => item.id === issueId)
+    const agent = mockAgents.find((item) => item.id === assignedAgentId && item.is_active)
+    if (!issue || !agent) throw new Error("Unable to assign this issue.")
+    Object.assign(issue, {
+      assigned_agent_id: agent.id,
+      assigned_agent_name: `${agent.first_name} ${agent.last_name}`,
+    })
+    return IssueSchema.parse(issue)
+  }
+  const response = await apiClient.patch<unknown>(
+    `/agents/tickets/${issueId}/assign`,
+    { assigned_agent_id: assignedAgentId },
+  )
+  return IssueSchema.parse(response.data)
+}
+
+export async function claimIssue(
+  issueId: number,
+  agentId: number,
+): Promise<Issue> {
+  if (isMockMode) {
+    const issue = mockIssues.find((item) => item.id === issueId)
+    const agent = mockAgents.find((item) => item.id === agentId && item.is_active)
+    if (!issue || !agent || issue.assigned_agent_id !== null) {
+      throw new Error("Unable to claim this issue.")
+    }
+    Object.assign(issue, {
+      assigned_agent_id: agent.id,
+      assigned_agent_name: `${agent.first_name} ${agent.last_name}`,
+    })
+    return IssueSchema.parse(issue)
+  }
+  const response = await apiClient.post<unknown>(
+    `/agents/tickets/${issueId}/claim`,
   )
   return IssueSchema.parse(response.data)
 }

@@ -78,7 +78,16 @@ export function AgentsView() {
           <Link to="/agents/new" className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-primary/90">
             <Plus size={15} /> Create Agent
           </Link>
-        ) : undefined}
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Only senior agents can create agents."
+            className="inline-flex h-9 cursor-not-allowed items-center gap-2 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground opacity-50"
+          >
+            <Plus size={15} /> Create Agent
+          </button>
+        )}
       />
       <div className="mb-5 flex items-center gap-3">
         <label className="flex h-9 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring/40">

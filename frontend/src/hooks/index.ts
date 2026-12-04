@@ -10,7 +10,7 @@ import {
 import { createAgent, getAgents } from "@/api/agents"
 import { getDashboard } from "@/api/dashboard"
 import { downloadFile, getFiles } from "@/api/files"
-import { createIssue, getIssues, updateIssueStatus } from "@/api/issues"
+import { assignIssue, claimIssue, createIssue, getIssues, updateIssueStatus } from "@/api/issues"
 import { mockAgents, mockIssues } from "@/api/mockData"
 import type { AuthResponse, CreateAgent, CreateIssue, FileRecord, Issue, Session, UserSignup } from "@/schemas"
 
@@ -89,8 +89,8 @@ export function useIssuesQuery(enabled = true) {
   return useQuery({ queryKey: queryKeys.issues, queryFn: getIssues, enabled })
 }
 
-export function useAgentsQuery() {
-  return useQuery({ queryKey: queryKeys.agents, queryFn: getAgents })
+export function useAgentsQuery(enabled = true) {
+  return useQuery({ queryKey: queryKeys.agents, queryFn: getAgents, enabled })
 }
 
 export function useFilesQuery(mine = false) {
@@ -136,6 +136,30 @@ export function useUpdateIssueStatusMutation() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.issues })
       await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
       await queryClient.invalidateQueries({ queryKey: ["files"] })
+    },
+  })
+}
+
+export function useAssignIssueMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { issueId: number; assignedAgentId: number }) =>
+      assignIssue(input.issueId, input.assignedAgentId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.issues })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useClaimIssueMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { issueId: number; agentId: number }) =>
+      claimIssue(input.issueId, input.agentId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.issues })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
   })
 }

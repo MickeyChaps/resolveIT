@@ -2,8 +2,15 @@ import { useMemo, useState } from "react"
 import { createColumnHelper } from "@tanstack/react-table"
 import { Link } from "@tanstack/react-router"
 import { Plus, Search } from "lucide-react"
-import { useIssuesQuery, useSessionQuery, useUpdateIssueStatusMutation } from "@/hooks"
-import type { Issue } from "@/schemas"
+import {
+  useAssignIssueMutation,
+  useClaimIssueMutation,
+  useIssuesQuery,
+  useSessionQuery,
+  useUpdateIssueStatusMutation,
+  useAgentsQuery,
+} from "@/hooks"
+import type { Agent, Issue } from "@/schemas"
 import { DataTable, resolveITTableFeatures } from "./DataTable"
 import { MetricCard, PageTitle, PriorityBadge, QueryError, QueryLoading, StatusBadge, formatDate } from "./Primitives"
 
@@ -46,7 +53,11 @@ const columns = column.columns([
   column.accessor((issue) => issue.requester_name ?? `User ${issue.requester_id}`, {
     id: "requester", header: "Requester",
   }),
-  column.accessor((issue) => issue.assigned_agent_name ?? "—", { id: "agent", header: "Assigned Agent" }),
+  column.accessor((issue) => issue.assigned_agent_name ?? "—", {
+    id: "agent",
+    header: "Assigned Agent",
+    cell: ({ row }) => <IssueAssignmentCell issue={row.original} />,
+  }),
   column.accessor("date_created", {
     header: "Created At",
     cell: ({ getValue }) => <span className="whitespace-nowrap">{formatDate(getValue())}</span>,
@@ -160,6 +171,93 @@ function IssueStatusCell({ issue }: { issue: Issue }) {
         ))}
       </select>
       {mutation.error && <p className="mt-1 text-[10px] text-destructive" role="alert">Status update failed.</p>}
+    </div>
+  )
+}
+
+function IssueAssignmentCell({ issue }: { issue: Issue }) {
+  const sessionQuery = useSessionQuery()
+  const session = sessionQuery.data
+  const currentAgent = session?.actor_type === "agent" ? session.agent : undefined
+  const isSeniorAgent = currentAgent?.role === "SENIOR_AGENT"
+  const agentsQuery = useAgentsQuery(Boolean(currentAgent))
+  const assignMutation = useAssignIssueMutation()
+  const claimMutation = useClaimIssueMutation()
+  const mutationPending = assignMutation.isPending || claimMutation.isPending
+  const assignedAgent = agentsQuery.data?.find((agent) => agent.id === issue.assigned_agent_id)
+  const assignedAgentName = issue.assigned_agent_name
+    ?? (assignedAgent ? `${assignedAgent.first_name} ${assignedAgent.last_name}` : "—")
+
+  if (!currentAgent) return <span>{assignedAgentName}</span>
+
+  if (isSeniorAgent) {
+    const availableAgents = (agentsQuery.data ?? []).filter(
+      (agent) => agent.is_active || agent.id === issue.assigned_agent_id,
+    )
+    return (
+      <div className="min-w-[150px]">
+        <select
+          aria-label={`Assign issue ${issue.id}`}
+          className="h-8 w-full rounded-md border border-border bg-card px-2 text-xs outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
+          disabled={mutationPending || agentsQuery.isPending || Boolean(agentsQuery.error)}
+          value={issue.assigned_agent_id?.toString() ?? ""}
+          onChange={(event) => {
+            const assignedAgentId = Number(event.target.value)
+            if (Number.isInteger(assignedAgentId) && assignedAgentId > 0) {
+              assignMutation.mutate({ issueId: issue.id, assignedAgentId })
+            }
+          }}
+        >
+          <option value="" disabled>
+            {agentsQuery.isPending ? "Loading agents..." : "Unassigned"}
+          </option>
+          {availableAgents.map((agent: Agent) => (
+            <option value={agent.id} key={agent.id}>
+              {agent.first_name} {agent.last_name}
+              {!agent.is_active ? " (inactive)" : ""}
+            </option>
+          ))}
+        </select>
+        {agentsQuery.error && (
+          <p className="mt-1 text-[10px] text-destructive" role="alert">Could not load agents.</p>
+        )}
+        {assignMutation.error && (
+          <p className="mt-1 text-[10px] text-destructive" role="alert">Assignment failed.</p>
+        )}
+      </div>
+    )
+  }
+
+  if (issue.assigned_agent_id !== null && issue.assigned_agent_id !== currentAgent.id) {
+    return <span>{assignedAgentName}</span>
+  }
+
+  const claimedByCurrentAgent = issue.assigned_agent_id === currentAgent.id
+  return (
+    <div className="min-w-[150px]">
+      <select
+        aria-label={`Claim issue ${issue.id}`}
+        className="h-8 w-full rounded-md border border-border bg-card px-2 text-xs outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
+        disabled={mutationPending || claimedByCurrentAgent}
+        value={claimedByCurrentAgent ? "self" : ""}
+        onChange={(event) => {
+          if (event.target.value === "self") {
+            claimMutation.mutate({ issueId: issue.id, agentId: currentAgent.id })
+          }
+        }}
+      >
+        {claimedByCurrentAgent ? (
+          <option value="self">Assigned to you</option>
+        ) : (
+          <>
+            <option value="" disabled>Unassigned</option>
+            <option value="self">Take this ticket</option>
+          </>
+        )}
+      </select>
+      {claimMutation.error && (
+        <p className="mt-1 text-[10px] text-destructive" role="alert">Could not claim ticket.</p>
+      )}
     </div>
   )
 }
